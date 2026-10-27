@@ -1,8 +1,11 @@
 'use client'
 
 import Image from 'next/image'
-import { Calendar, Package, CreditCard } from 'lucide-react'
+import { Calendar, Package, CreditCard, Star } from 'lucide-react'
 import { format } from 'date-fns'
+import { useState } from 'react'
+import { useReviewEligibility } from '@/lib/hooks/use-reviews'
+import ReviewDialog from '@/components/orders/review-dialog'
 
 interface OrderItemProps {
   order: {
@@ -11,13 +14,62 @@ interface OrderItemProps {
     status: string
     createdAt: string
     items: {
+      id: string
       product: {
         name: string
+        slug: string
         assets: { publicId: string }[]
       }
       quantity: number
     }[]
   }
+}
+
+interface OrderProductProps {
+  item: OrderItemProps['order']['items'][number]
+  orderStatus: string
+  onReview: (slug: string) => void
+}
+
+function OrderProduct({ item, orderStatus, onReview }: OrderProductProps) {
+  const { data: eligibility } = useReviewEligibility(
+    item.product.slug,
+    orderStatus.toUpperCase() === 'DELIVERED',
+  )
+  const canReview =
+    orderStatus.toUpperCase() === 'DELIVERED' &&
+    eligibility?.canReview &&
+    !eligibility?.reason
+
+  return (
+    <div className="flex items-center gap-3 bg-neutral-50 p-2 rounded">
+      <div className="relative h-12 w-12 overflow-hidden rounded">
+        <Image
+          src={
+            item.product.assets[0]?.publicId || '/placeholder-image.jpg'
+          }
+          alt={item.product.name}
+          fill
+          className="object-cover"
+        />
+      </div>
+      <div className="flex flex-col">
+        <span className="text-xs font-medium">{item.product.name}</span>
+        <span className="text-[10px] text-gray-500">
+          Qty: {item.quantity}
+        </span>
+        {canReview && (
+          <button
+            onClick={() => onReview(item.product.slug)}
+            className="mt-2 flex items-center gap-1 px-2 py-1 rounded border border-purple-700 text-[10px] text-purple-700 hover:bg-purple-700 hover:text-white transition-colors"
+          >
+            <Star size={10} strokeWidth={1.5} fill="none" />
+            Review
+          </button>
+        )}
+      </div>
+    </div>
+  )
 }
 
 export default function OrderItem({ order }: OrderItemProps) {
@@ -28,6 +80,8 @@ export default function OrderItem({ order }: OrderItemProps) {
     DELIVERED: 'text-green-600 bg-green-50',
     CANCELLED: 'text-red-600 bg-red-50',
   }
+
+  const [reviewingSlug, setReviewingSlug] = useState<string | null>(null)
 
   return (
     <div className="flex flex-col md:flex-row gap-6 border border-gray-200 p-6 transition-colors hover:border-black">
@@ -49,23 +103,23 @@ export default function OrderItem({ order }: OrderItemProps) {
 
       <div className="flex-1 flex flex-col gap-4">
         <div className="flex flex-wrap gap-4">
-          {order.items.map((item, idx) => (
-            <div key={idx} className="flex items-center gap-3 bg-neutral-50 p-2 rounded">
-              <div className="relative h-12 w-12 overflow-hidden rounded">
-                <Image 
-                  src={item.product.assets[0]?.publicId || '/placeholder-image.jpg'} 
-                  alt={item.product.name} 
-                  fill
-                  className="object-cover" 
-                />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs font-medium">{item.product.name}</span>
-                <span className="text-[10px] text-gray-500">Qty: {item.quantity}</span>
-              </div>
-            </div>
+          {order.items.map((item) => (
+            <OrderProduct
+              key={item.id}
+              item={item}
+              orderStatus={order.status}
+              onReview={(slug) => setReviewingSlug(slug)}
+            />
           ))}
         </div>
+
+        {reviewingSlug && (
+          <ReviewDialog
+            slug={reviewingSlug}
+            open={true}
+            onClose={() => setReviewingSlug(null)}
+          />
+        )}
       </div>
 
       <div className="flex flex-col items-end justify-center gap-1 min-w-[150px]">

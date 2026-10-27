@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { ChevronRight, ChevronDown, SquarePen } from 'lucide-react'
+import Link from 'next/link'
 import {
   Popover,
   PopoverContent,
@@ -16,6 +17,7 @@ import {
 import { Button } from '@/components/ui/button'
 import EditProfileForm from '@/components/profile/edit-profile-form'
 import { useLogout } from '@/lib/hooks/use-auth'
+import { useOrders } from '@/lib/hooks/use-orders'
 import { useRouter } from 'next/navigation'
 import LogoutConfirmDialog from '@/components/profile/logout-confirm-dialog'
 import { useAuthStore } from '@/lib/stores/auth-store'
@@ -27,7 +29,7 @@ interface ProfileModalProps {
 }
 
 export default function ProfileModal({ trigger }: ProfileModalProps) {
-  const { user } = useAuthStore()
+  const { user, isAuthenticated } = useAuthStore()
   const [openSection, setOpenSection] = useState<OpenSection>(null)
   const [isPopoverOpen, setIsPopoverOpen] = useState(false)
   const [isEditingOpen, setIsEditingOpen] = useState(false)
@@ -35,6 +37,11 @@ export default function ProfileModal({ trigger }: ProfileModalProps) {
 
   const { mutate: logout, isPending: isLoggingOut } = useLogout()
   const router = useRouter()
+
+  const { data: orders, isLoading: ordersLoading } = useOrders(isAuthenticated)
+
+  const orderList = orders ?? []
+  const recentOrders = orderList.slice(0, 3)
 
   const toggleSection = (section: OpenSection) => {
     setOpenSection((prev) => (prev === section ? null : section))
@@ -117,7 +124,7 @@ export default function ProfileModal({ trigger }: ProfileModalProps) {
               <div className="border border-gray-200">
                 <button
                   onClick={() => toggleSection('orders')}
-                  className="flex w-full items-center justify-between px-4 py-2"
+                  className="flex w-full items-center justify-between px-4 py-2 cursor-pointer"
                 >
                   <span className="font-cormorant-garamond text-lg font-normal">
                     Order history
@@ -130,7 +137,40 @@ export default function ProfileModal({ trigger }: ProfileModalProps) {
                 </button>
                 {openSection === 'orders' && (
                   <div className="px-4 pb-3 font-cormorant-garamond text-sm">
-                    <p className="text-gray-400">No orders yet</p>
+                    {ordersLoading ? (
+                      <p className="text-gray-400">Loading orders...</p>
+                    ) : orderList?.length === 0 ? (
+                      <p className="text-gray-400">No orders yet</p>
+                    ) : (
+                      <div className="flex flex-col gap-2">
+                        {recentOrders.map((order) => (
+                          <div
+                            key={order.id}
+                            className="flex items-center gap-3 border-b border-gray-100 pb-2 last:border-0 last:pb-0"
+                          >
+                            <div className="flex flex-col min-w-[120px]">
+                              <span className="text-xs text-gray-500">
+                                Order #{order.id.slice(-8).toUpperCase()}
+                              </span>
+                              <span className="text-[10px] text-gray-400">
+                                {order.createdAt.slice(0, 10)}
+                              </span>
+                            </div>
+                            <div className="flex-1 flex items-end justify-between gap-2">
+                              <span className="text-xs font-medium text-gray-700">
+                                ₦{order.total.toLocaleString()}
+                              </span>
+                              <Link
+                                href="/profile/orders"
+                                className="text-xs text-purple-700 hover:underline"
+                              >
+                                View
+                              </Link>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
