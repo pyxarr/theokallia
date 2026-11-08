@@ -10,19 +10,13 @@
  */
 import { PrismaClient } from '@prisma/client'
 
-// Lazy singleton to avoid circular imports
-let prisma: PrismaClient
-function getPrisma(): PrismaClient {
-  if (!prisma) {
-    prisma = new PrismaClient()
-  }
-  return prisma
-}
-
-export async function resolveShippingZone(address: {
-  state: string
-  country: string
-}): Promise<string> {
+export async function resolveShippingZone(
+  address: {
+    state: string
+    country: string
+  },
+  prisma: PrismaClient,
+): Promise<string> {
   const normalizedCountry = address.country.trim().toLowerCase()
   const normalizedState = address.state.trim().toLowerCase()
 
@@ -39,7 +33,7 @@ export async function resolveShippingZone(address: {
   // resolved is switched off. Filtering the inactive zone out would fall
   // through to the "Nationwide" fallback below and charge the customer
   // the Nationwide rate for a zone that was deliberately switched off.
-  const zoneState = await getPrisma().shippingZoneState.findFirst({
+  const zoneState = await prisma.shippingZoneState.findFirst({
     where: {
       state: { equals: normalizedState, mode: 'insensitive' },
     },

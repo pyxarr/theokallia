@@ -42,7 +42,10 @@ export class OrdersService {
     }
 
     // Resolve which shipping zone applies based on the delivery address
-    const zoneName = await resolveShippingZone(dto.shippingAddress)
+    const zoneName = await resolveShippingZone(
+      dto.shippingAddress,
+      this.prisma.client,
+    )
 
     // Fetch the zone record to get the rate — zone must exist in the database
     const shippingZone = await this.prisma.client.shippingZone.findUnique({

@@ -6,6 +6,8 @@
  * "not currently available" message instead of silently falling through
  * to the "Nationwide" fallback and charging the wrong rate.
  */
+import { PrismaClient } from '@prisma/client'
+
 describe('resolveShippingZone', () => {
   const findFirst = jest.fn()
 
@@ -28,13 +30,20 @@ describe('resolveShippingZone', () => {
     return module.resolveShippingZone
   }
 
+  const mockPrisma = {
+    shippingZoneState: { findFirst },
+  } as unknown as PrismaClient
+
   it('resolves a non-Nigerian address to International', async () => {
     const resolveShippingZone = await loadResolver()
 
-    const zone = await resolveShippingZone({
-      state: 'Ontario',
-      country: 'Canada',
-    })
+    const zone = await resolveShippingZone(
+      {
+        state: 'Ontario',
+        country: 'Canada',
+      },
+      mockPrisma,
+    )
 
     expect(zone).toBe('International')
     expect(findFirst).not.toHaveBeenCalled()
@@ -46,10 +55,13 @@ describe('resolveShippingZone', () => {
     })
     const resolveShippingZone = await loadResolver()
 
-    const zone = await resolveShippingZone({
-      state: 'Lagos',
-      country: 'Nigeria',
-    })
+    const zone = await resolveShippingZone(
+      {
+        state: 'Lagos',
+        country: 'Nigeria',
+      },
+      mockPrisma,
+    )
 
     expect(zone).toBe('Lagos')
   })
@@ -60,7 +72,7 @@ describe('resolveShippingZone', () => {
     })
     const resolveShippingZone = await loadResolver()
 
-    await resolveShippingZone({ state: 'Lagos', country: 'Nigeria' })
+    await resolveShippingZone({ state: 'Lagos', country: 'Nigeria' }, mockPrisma)
 
     // No `shippingZone: { active: true }` filter: an inactive zone has
     // to be found so the order can be refused with a clear message.
@@ -74,10 +86,13 @@ describe('resolveShippingZone', () => {
     findFirst.mockResolvedValueOnce(null)
     const resolveShippingZone = await loadResolver()
 
-    const zone = await resolveShippingZone({
-      state: 'Bauchi',
-      country: 'Nigeria',
-    })
+    const zone = await resolveShippingZone(
+      {
+        state: 'Bauchi',
+        country: 'Nigeria',
+      },
+      mockPrisma,
+    )
 
     expect(zone).toBe('Nationwide')
   })
