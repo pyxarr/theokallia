@@ -22,9 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
-
 /** Sticky top bar: sidebar toggle, breadcrumb, and the account menu. */
 export default function AdminTopbar() {
   const router = useRouter()

@@ -5,6 +5,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
 
 import { Banners } from './collections/banners'
+import { Media } from './collections/media'
 import { Promotions } from './collections/promotions'
 import { Users } from './collections/users'
 import { About } from './globals/about'
@@ -38,7 +39,7 @@ export default buildConfig({
     admin: '/studio',
     api: '/studio-api',
   },
-  collections: [Users, Banners, Promotions],
+  collections: [Users, Banners, Promotions, Media],
   globals: [Hero, About],
   editor: lexicalEditor(),
   secret: payloadSecret,

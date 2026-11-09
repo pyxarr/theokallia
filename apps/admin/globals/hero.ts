@@ -6,7 +6,7 @@ export const Hero: GlobalConfig = {
   slug: 'hero',
   admin: { group: 'Content' },
   access: {
-    read: isAdmin,
+    read: () => true,
     update: isAdmin,
   },
   fields: [
@@ -14,6 +14,11 @@ export const Hero: GlobalConfig = {
     { name: 'subheading', type: 'text' },
     { name: 'ctaText', type: 'text' },
     { name: 'ctaLink', type: 'text' },
+    {
+      name: 'image',
+      type: 'upload',
+      relationTo: 'media',
+      required: false,
+    },
   ],
 }
-
