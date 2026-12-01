@@ -1,8 +1,6 @@
 import type { AuthStrategy } from 'payload'
 import { cache } from 'react'
 
-import { getAuthStore } from './auth-context'
-
 type PayloadAuthSessionUser = {
   id?: string
   name?: string | null
@@ -49,16 +47,10 @@ const fetchSessionUser = cache(async (cookie: string): Promise<PayloadAuthSessio
 })
 
 /**
- * Shared by the auth strategy and the /studio layout guard, so the rule that
- * says "admin or nobody" is written once. `cache` keeps one /studio page from
- * asking apps/api the same question twice where possible.
+ * Validates the Better Auth session from the API. React `cache` memoizes
+ * by cookie so multiple callers in the same request share one fetch.
  */
 export const getAuthUser = async (headers: Headers): Promise<PayloadAuthSessionUser | null> => {
-  const store = getAuthStore()
-  if (store) {
-    return store.user
-  }
-
   const cookie = headers.get('cookie')
   if (!cookie) {
     return null

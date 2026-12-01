@@ -5,7 +5,6 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { ServerFunctionClient } from 'payload'
 
-import { runWithAuth } from '@/lib/auth-context'
 import { getAuthUser } from '@/lib/payload-auth'
 
 import { importMap } from './importMap'
@@ -34,7 +33,7 @@ const Layout = async ({ children }: Args) => {
 
   return (
     <RootLayout config={config} importMap={importMap} serverFunction={serverFunction}>
-      {runWithAuth(user, () => children)}
+      {children}
     </RootLayout>
   )
 }

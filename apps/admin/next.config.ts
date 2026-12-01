@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
     loader: 'custom',
     loaderFile: './lib/cloudinary-loader.ts',
   },
+  experimental: {
+    agentUpgrade: 'security',
+  },
 }
 
 export default withPayload(nextConfig)

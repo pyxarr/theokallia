@@ -23,10 +23,26 @@ const cloudinaryLoader = ({ src, width, quality }: CloudinaryLoaderProps): strin
     // Local static files — return as-is with width for Next.js native optimization
     return `${src}?w=${width}`
   }
+  // If src is already a full Cloudinary URL, extract the publicId from it
+  // Format: https://res.cloudinary.com/<cloud>/image/upload/v123456/publicId
+  // or: https://res.cloudinary.com/<cloud>/image/upload/publicId
+  let publicId = src
+  if (src.startsWith('https://res.cloudinary.com/')) {
+    const uploadIndex = src.indexOf('/image/upload/')
+    if (uploadIndex !== -1) {
+      // Extract everything after /image/upload/
+      let afterUpload = src.slice(uploadIndex + '/image/upload/'.length)
+      // Strip version prefix (v123456/) if present
+      if (afterUpload.startsWith('v') && afterUpload.includes('/')) {
+        afterUpload = afterUpload.slice(afterUpload.indexOf('/') + 1)
+      }
+      publicId = afterUpload
+    }
+  }
   if (!BASE_URL) return src
   const params = [`w_${width}`, 'f_auto', 'q_auto']
   if (quality) params.push(`q_${quality}`)
-  return `${BASE_URL}/${params.join(',')}/${src}`
+  return `${BASE_URL}/${params.join(',')}/${publicId}`
 }
 
 export default cloudinaryLoader

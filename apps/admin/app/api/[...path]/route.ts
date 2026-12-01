@@ -28,6 +28,12 @@ async function handler(
     ? `${apiUrl}/api/auth/${path.slice(1).join('/')}${search}`
     : `${apiUrl}/${API_VERSION}/${path.join('/')}${search}`
 
+  // extract real client IP from incoming request headers
+  const clientIp =
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+    req.headers.get('x-real-ip') ??
+    ''
+
   // forward the request to NestJS
   const res = await fetch(url, {
     method: req.method,
@@ -38,6 +44,8 @@ async function handler(
       origin: req.headers.get('origin') ?? env.NEXT_PUBLIC_APP_URL,
       // forward the browser's cookies so the upstream auth/session middleware can read them
       cookie: req.headers.get('cookie') ?? '',
+      // forward real client IP for rate limiting
+      'x-forwarded-for': clientIp,
     },
 
     // only attach a body for non-GET/HEAD requests (GET has no body)
