@@ -10,7 +10,6 @@ import {
   Star,
   Tags,
   Users,
-  Megaphone,
   Ticket,
   Mail,
   Settings,
@@ -64,10 +63,7 @@ const navGroups: NavGroup[] = [
   },
   {
     label: 'Marketing',
-    items: [
-      { title: 'Content', href: '/studio', icon: Megaphone },
-      { title: 'Coupons', href: '/coupons', icon: Ticket },
-    ],
+    items: [{ title: 'Coupons', href: '/coupons', icon: Ticket }],
   },
   {
     label: 'System',

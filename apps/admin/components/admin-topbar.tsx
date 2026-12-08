@@ -44,7 +44,6 @@ export default function AdminTopbar() {
     '/reviews': 'Reviews',
     '/customers': 'Customers',
     '/newsletter': 'Newsletter',
-    '/studio': 'Content',
     '/coupons': 'Coupons',
     '/settings': 'Settings',
   }
