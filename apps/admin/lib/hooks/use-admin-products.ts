@@ -59,6 +59,7 @@ export interface SignUploadInput {
   fileName: string
   fileSize: number
   mimeType: string
+  resourceType?: 'image' | 'video'
 }
 
 export interface ConfirmUploadInput {
@@ -66,6 +67,7 @@ export interface ConfirmUploadInput {
   entityId: string
   entityType: 'Product' | 'ContentBlock' | 'Category'
   altText?: string
+  resourceType?: 'image' | 'video'
 }
 
 // Fetchers

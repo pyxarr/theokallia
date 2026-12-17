@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard,
+  Layout,
   Package,
   ShoppingCart,
   Star,
@@ -48,6 +49,7 @@ const navGroups: NavGroup[] = [
   {
     label: 'Catalog',
     items: [
+      { title: 'Content', href: '/content', icon: Layout },
       { title: 'Products', href: '/products', icon: Package },
       { title: 'Categories', href: '/categories', icon: Tags },
       { title: 'Orders', href: '/orders', icon: ShoppingCart },
