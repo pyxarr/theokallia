@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import MediaManager, {
-  type PendingMedia,
+  type MediaManagerHandle,
 } from '@/components/products/media-manager'
 import CategoryCreator from '@/components/products/category-creator'
 import { useAdminCategories } from '@/lib/hooks/use-admin-categories'
@@ -52,8 +52,8 @@ interface ProductFormProps {
 
 /**
  * Product create/edit form shared by /products/new and /products/[slug]/edit.
- * In edit mode the form prefills from GET /products/:slug and links media
- * immediately; on create, media stays pending until the product exists.
+ * In edit mode the form prefills from GET /products/:slug; in both modes picked
+ * media is uploaded only when the form is submitted.
  */
 export default function ProductForm({ slug }: ProductFormProps) {
   const router = useRouter()
@@ -66,9 +66,9 @@ export default function ProductForm({ slug }: ProductFormProps) {
   const { mutateAsync: updateProduct, isPending: isUpdating } =
     useUpdateProduct()
 
-  const [pending, setPending] = useState<PendingMedia[]>([])
   const [assets, setAssets] = useState(product?.assets ?? [])
   const [slugTouched, setSlugTouched] = useState(false)
+  const mediaManagerRef = useRef<MediaManagerHandle>(null)
 
   const {
     register,
@@ -132,15 +132,21 @@ export default function ProductForm({ slug }: ProductFormProps) {
   const onSubmit = async (values: ProductFormValues) => {
     try {
       if (isEdit && slug) {
+        // Upload staged media only now, so cancelling never touches Cloudinary.
+        await mediaManagerRef.current?.uploadStagedFiles()
         await updateProduct({ slug, input: values })
         toast.success('Product updated')
         router.push('/products')
         return
       }
 
+      // Upload the picked media first; no product exists yet, so we only
+      // collect publicIds and let products.service.ts create the Asset rows.
+      const images =
+        (await mediaManagerRef.current?.uploadStagedForCreate()) ?? []
       const created = await createProduct({
         ...values,
-        images: pending.map((item) => item.publicId),
+        images: images.length > 0 ? images : undefined,
       })
       toast.success('Product created')
       router.push(`/products/${created.slug}/edit`)
@@ -405,17 +411,16 @@ export default function ProductForm({ slug }: ProductFormProps) {
           <CardTitle>Media</CardTitle>
           <CardDescription>
             {isEdit
-              ? 'New files upload immediately; removed images are deleted from Cloudinary.'
-              : 'Files stay pending until the product is created.'}
+              ? 'New files are uploaded when you save; removed images are deleted from Cloudinary.'
+              : 'New files are uploaded when you create the product.'}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <MediaManager
+            ref={mediaManagerRef}
             assets={assets}
-            pending={pending}
             productId={isEdit && product ? product.id : null}
             altTextPrefix={name || product?.name || 'Product'}
-            onPendingChange={setPending}
             onAssetRemoved={(assetId) =>
               setAssets((current) =>
                 current.filter((asset) => asset.id !== assetId)

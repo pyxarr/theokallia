@@ -1,8 +1,10 @@
 import {
     Injectable,
     ConflictException,
+    Logger,
     NotFoundException,
 } from '@nestjs/common'
+import { v2 as cloudinary } from 'cloudinary'
 import { PrismaService } from '../prisma/prisma.service'
 import { CreateProductDto } from './dto/create-product.dto'
 import { UpdateProductDto } from './dto/update-product.dto'
@@ -10,6 +12,8 @@ import { FilterProductsDto } from './dto/filter-products.dto'
 
 @Injectable()
 export class ProductsService {
+    private readonly logger = new Logger(ProductsService.name)
+
     constructor(private readonly prisma: PrismaService) { }
 
     // Public
@@ -260,8 +264,8 @@ export class ProductsService {
     }
 
     async update(slug: string, dto: UpdateProductDto) {
-        // confirm the product exists before updating
-        await this.findOneBySlug(slug)
+        // confirm the product exists before updating (also gives us its assets)
+        const existing = await this.findOneBySlug(slug)
 
         // if slug is being changed, make sure the new slug is not taken
         if (dto.slug && dto.slug !== slug) {
@@ -324,6 +328,10 @@ export class ProductsService {
 
         // if images were provided, replace existing assets with new ones
         if (dto.images) {
+            // Drop the old Cloudinary files first. A storage failure aborts the
+            // replace so the DB rows stay in sync with what actually exists.
+            await this.destroyAssets(existing.assets, true)
+
             await this.prisma.client.asset.deleteMany({
                 where: { entityType: 'Product', entityId: updated.id },
             })
@@ -343,8 +351,16 @@ export class ProductsService {
     }
 
     async delete(slug: string) {
-        // confirm the product exists before deleting
-        await this.findOneBySlug(slug)
+        // confirm the product exists before deleting (also gives us its assets)
+        const product = await this.findOneBySlug(slug)
+
+        // Remove the Cloudinary files before the DB rows. A storage failure
+        // aborts the delete so we never leave an asset row pointing at nothing.
+        await this.destroyAssets(product.assets, true)
+
+        await this.prisma.client.asset.deleteMany({
+            where: { entityType: 'Product', entityId: product.id },
+        })
 
         await this.prisma.client.product.delete({
             where: { slug },
@@ -354,6 +370,33 @@ export class ProductsService {
     }
 
     // ─── Helpers ───────────────────────────────────────────────────────────────
+
+    /**
+     * Removes Cloudinary files for the given assets.
+     * When `rethrow` is true a storage failure aborts the caller so DB rows are
+     * kept in sync with storage; otherwise failures are logged and swallowed.
+     */
+    private async destroyAssets(
+        assets: Array<{ publicId: string; resourceType: string }>,
+        rethrow = false,
+    ) {
+        for (const asset of assets) {
+            try {
+                await cloudinary.uploader.destroy(asset.publicId, {
+                    resource_type: asset.resourceType === 'video' ? 'video' : 'image',
+                })
+            } catch (error) {
+                if (rethrow) {
+                    throw error
+                }
+                this.logger.warn(
+                    `Failed to delete Cloudinary asset '${asset.publicId}': ${
+                        error instanceof Error ? error.message : String(error)
+                    }`,
+                )
+            }
+        }
+    }
 
     // computes average rating and star breakdown from the reviews array
     // called on findOneBySlug — never stored in the DB
