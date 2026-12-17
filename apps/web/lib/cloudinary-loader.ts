@@ -46,3 +46,14 @@ const cloudinaryLoader = ({ src, width, quality }: CloudinaryLoaderProps): strin
 }
 
 export default cloudinaryLoader
+
+/**
+ * Builds a Cloudinary video URL from an asset publicId.
+ * Image assets use the configured image base; videos need `/video/upload`.
+ */
+export const getCloudinaryVideoUrl = (publicId: string): string => {
+  if (publicId.startsWith('http')) return publicId
+  if (!BASE_URL) return publicId
+  const videoBase = BASE_URL.replace('/image/upload', '/video/upload')
+  return `${videoBase}/f_auto,q_auto/${publicId}`
+}

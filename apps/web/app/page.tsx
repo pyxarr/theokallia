@@ -7,18 +7,27 @@ import Reviews from '@/components/homepage/reviews'
 import Features from '@/components/homepage/features'
 import Banner from '@/components/homepage/banner'
 import NewsLetter from '@/components/homepage/news-letter'
+import PreviewBanner from '@/components/homepage/preview-banner'
 
-const page = () => {
+const page = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{ preview?: string }>
+}) => {
+  const { preview } = await searchParams
+  const previewToken = preview || undefined
+
   return (
     <ViewTransition>
       <div>
-        <HeroSection />
+        {previewToken && <PreviewBanner previewToken={previewToken} />}
+        <HeroSection previewToken={previewToken} />
         <ShopByCategory />
-        <ShopPromotion />
+        <ShopPromotion previewToken={previewToken} />
         <WhyChooseUs />
         <Reviews />
         <Features />
-        <Banner />
+        <Banner previewToken={previewToken} />
         <NewsLetter />
       </div>
     </ViewTransition>

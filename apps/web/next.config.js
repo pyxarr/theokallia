@@ -20,6 +20,20 @@ const nextConfig = {
             },
         ],
     },
+    async headers() {
+        const adminOrigin = process.env.ADMIN_ORIGIN ?? 'http://localhost:3002';
+        return [
+            {
+                source: '/:path*',
+                headers: [
+                    {
+                        key: 'Content-Security-Policy',
+                        value: `frame-ancestors 'self' ${adminOrigin}`,
+                    },
+                ],
+            },
+        ];
+    },
 };
 
 // Injected content via Sentry wizard below
