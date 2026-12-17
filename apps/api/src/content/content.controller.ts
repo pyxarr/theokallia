@@ -10,6 +10,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  UnauthorizedException,
 } from '@nestjs/common'
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger'
 import { AllowAnonymous } from '@thallesp/nestjs-better-auth'
@@ -17,6 +18,7 @@ import { ContentService } from './content.service'
 import { CreateContentBlockDto } from './dto/create-content-block.dto'
 import { UpdateContentBlockDto } from './dto/update-content-block.dto'
 import { FilterContentDto } from './dto/filter-content.dto'
+import { SaveDraftDto } from './dto/save-draft.dto'
 import { RolesGuard } from '../auth/guards/roles.guard'
 import { Roles } from '../auth/guards/roles.guard'
 
@@ -57,6 +59,50 @@ export class ContentController {
   }
 
   /**
+   * GET /content/preview - every block with its draft merged over live fields.
+   * Admin only. Declared before :id so "preview" is not captured as an id.
+   */
+  @Get('preview')
+  @UseGuards(RolesGuard)
+  @Roles('admin')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Preview all content blocks with drafts merged (admin only)' })
+  findPreview() {
+    return this.contentService.findPreview()
+  }
+
+  /**
+   * POST /content/preview-token — mints a short-lived, read-only preview pass.
+   * Admin only. Declared before :id so "preview-token" is not captured as an id.
+   */
+  @Post('preview-token')
+  @UseGuards(RolesGuard)
+  @Roles('admin')
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Mint a short-lived content preview token (admin only)' })
+  createPreviewToken() {
+    return this.contentService.createPreviewToken()
+  }
+
+  /**
+   * GET /content/preview-data?token=... — draft content for the storefront
+   * preview iframe. Public: the signed token is the credential. Declared
+   * before :id so "preview-data" is not captured as an id.
+   */
+  @Get('preview-data')
+  @AllowAnonymous()
+  @ApiOperation({ summary: 'Preview content blocks using a signed preview token' })
+  findPreviewData(@Query('token') token?: string) {
+    if (!token) {
+      throw new UnauthorizedException('Preview token is required')
+    }
+
+    this.contentService.verifyPreviewToken(token)
+    return this.contentService.findPreview()
+  }
+
+  /**
    * GET /content/:id — returns a single block by id.
    * Useful for page-level fetching if only one block is needed.
    */
@@ -91,6 +137,47 @@ export class ContentController {
   @ApiOperation({ summary: 'Update a content block by id (admin only)' })
   update(@Param('id') id: string, @Body() dto: UpdateContentBlockDto) {
     return this.contentService.update(id, dto)
+  }
+
+  /**
+   * PATCH /content/:id/draft — saves unpublished edits into the draft column.
+   * Admin only. Does not change what the public sees.
+   */
+  @Patch(':id/draft')
+  @UseGuards(RolesGuard)
+  @Roles('admin')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Save a content block draft (admin only)' })
+  saveDraft(@Param('id') id: string, @Body() dto: SaveDraftDto) {
+    return this.contentService.saveDraft(id, dto)
+  }
+
+  /**
+   * POST /content/:id/publish — copies the draft over the live fields.
+   * Admin only. Promotes draft assets and removes dropped ones.
+   */
+  @Post(':id/publish')
+  @UseGuards(RolesGuard)
+  @Roles('admin')
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Publish a content block draft (admin only)' })
+  publish(@Param('id') id: string) {
+    return this.contentService.publish(id)
+  }
+
+  /**
+   * DELETE /content/:id/draft — discards the draft without touching live data.
+   * Admin only. Draft-only assets are deleted.
+   */
+  @Delete(':id/draft')
+  @UseGuards(RolesGuard)
+  @Roles('admin')
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Discard a content block draft (admin only)' })
+  discardDraft(@Param('id') id: string) {
+    return this.contentService.discardDraft(id)
   }
 
   /**

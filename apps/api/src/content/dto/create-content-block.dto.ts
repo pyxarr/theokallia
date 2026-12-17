@@ -51,10 +51,10 @@ export class CreateContentBlockDto {
   active?: boolean
 
   /** Placement type — which part of the homepage this block renders. */
-  @ApiPropertyOptional({ enum: ['hero', 'banner', 'promotion'], default: 'hero' })
+  @ApiPropertyOptional({ enum: ['hero', 'banner', 'promotion', 'about'], default: 'hero' })
   @IsOptional()
-  @IsIn(['hero', 'banner', 'promotion'])
-  type?: 'hero' | 'banner' | 'promotion'
+  @IsIn(['hero', 'banner', 'promotion', 'about'])
+  type?: 'hero' | 'banner' | 'promotion' | 'about'
 
   /** ISO date the block becomes visible. Omit to activate immediately. */
   @ApiPropertyOptional({ example: '2026-01-01T00:00:00.000Z' })
@@ -67,4 +67,28 @@ export class CreateContentBlockDto {
   @IsOptional()
   @IsDateString()
   endsAt?: string
+
+  /** Layout variant for this section. */
+  @ApiPropertyOptional({
+    enum: ['single', 'carousel', 'video', 'full-image', 'three-grid', 'single-wide', 'text-only', 'text-with-image'],
+    example: 'single',
+  })
+  @IsOptional()
+  @IsString()
+  layoutType?: string
+
+  /** Text overlay position (hero/banner layouts). */
+  @ApiPropertyOptional({
+    enum: ['bottom-left', 'bottom-center', 'center', 'bottom-right'],
+    example: 'bottom-left',
+  })
+  @IsOptional()
+  @IsString()
+  textPosition?: string
+
+  /** Rich text body (About section). */
+  @ApiPropertyOptional({ example: '<p>Rich text body for About section</p>' })
+  @IsOptional()
+  @IsString()
+  body?: string
 }

@@ -6,9 +6,9 @@ import { IsIn, IsOptional } from 'class-validator'
  * `type` narrows the result to a single placement; omitting it returns all types.
  */
 export class FilterContentDto {
-  /** Optional placement filter — one of "hero", "banner", or "promotion". */
-  @ApiPropertyOptional({ enum: ['hero', 'banner', 'promotion'], example: 'hero' })
+  /** Optional placement filter — one of "hero", "banner", "promotion", or "about". */
+  @ApiPropertyOptional({ enum: ['hero', 'banner', 'promotion', 'about'], example: 'hero' })
   @IsOptional()
-  @IsIn(['hero', 'banner', 'promotion'])
-  type?: 'hero' | 'banner' | 'promotion'
+  @IsIn(['hero', 'banner', 'promotion', 'about'])
+  type?: 'hero' | 'banner' | 'promotion' | 'about'
 }

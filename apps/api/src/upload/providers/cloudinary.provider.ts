@@ -38,16 +38,21 @@ export class CloudinaryProvider implements StorageProvider {
     }
   }
 
-  async deleteAsset(publicId: string): Promise<DeleteResult> {
+  async deleteAsset(
+    publicId: string,
+    resourceType: 'image' | 'video' = 'image',
+  ): Promise<DeleteResult> {
     try {
-      const result = await cloudinary.uploader.destroy(publicId)
+      const result = await cloudinary.uploader.destroy(publicId, {
+        resource_type: resourceType,
+      })
       if (result.result !== 'ok') {
         this.logger.warn(`Cloudinary could not delete asset ${publicId}: ${result.result}`)
       }
       return result
     } catch (error) {
       this.logger.error(`Failed to delete Cloudinary asset ${publicId}: ${(error as Error).message}`)
-      throw new InternalServerErrorException('Failed to delete image from cloud storage')
+      throw new InternalServerErrorException('Failed to delete media from cloud storage')
     }
   }
 }

@@ -6,6 +6,7 @@ export interface SignUploadParams {
   fileName: string
   fileSize: number
   mimeType: string
+  resourceType?: 'image' | 'video'
 }
 
 export interface DeleteResult {
@@ -20,5 +21,5 @@ export interface DeleteResult {
  */
 export interface StorageProvider {
   signUpload(params: SignUploadParams): Promise<SignUploadResult>
-  deleteAsset(publicId: string): Promise<DeleteResult>
+  deleteAsset(publicId: string, resourceType?: 'image' | 'video'): Promise<DeleteResult>
 }

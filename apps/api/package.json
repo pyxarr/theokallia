@@ -27,7 +27,8 @@
     "seed:categories": "dotenv -e .env -- ts-node seed-categories.ts",
     "seed:products": "dotenv -e .env -- ts-node seed-products.ts",
     "seed:zones": "dotenv -e .env -- ts-node seed-zones.ts",
-    "seed:admin": "dotenv -e .env -- ts-node seed-admin.ts"
+    "seed:admin": "dotenv -e .env -- ts-node seed-admin.ts",
+    "seed:content": "dotenv -e .env -- ts-node seed-content.ts"
   },
   "dependencies": {
     "@nestjs/bullmq": "^11.0.4",

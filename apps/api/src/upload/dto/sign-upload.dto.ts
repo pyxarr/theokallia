@@ -1,4 +1,4 @@
-import { IsString, IsNumber } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsIn } from 'class-validator';
 
 export class SignUploadDto {
   @IsString()
@@ -9,4 +9,9 @@ export class SignUploadDto {
 
   @IsString()
   mimeType: string;
+
+  /** Cloudinary resource type. Defaults to an image upload when omitted. */
+  @IsOptional()
+  @IsIn(['image', 'video'])
+  resourceType?: 'image' | 'video';
 }

@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsIn } from 'class-validator'
+import { IsString, IsOptional, IsIn, IsBoolean } from 'class-validator'
 
 export class ConfirmUploadDto {
   @IsString()
@@ -14,4 +14,14 @@ export class ConfirmUploadDto {
   @IsOptional()
   @IsString()
   altText?: string
+
+  /** Cloudinary resource type. Defaults to an image when omitted. */
+  @IsOptional()
+  @IsIn(['image', 'video'])
+  resourceType?: 'image' | 'video'
+
+  /** True when the asset belongs to an unpublished draft. */
+  @IsOptional()
+  @IsBoolean()
+  draft?: boolean
 }

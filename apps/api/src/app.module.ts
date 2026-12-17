@@ -38,6 +38,7 @@ import * as Joi from 'joi'
         DATABASE_URL: Joi.string().required(),
         BETTER_AUTH_SECRET: Joi.string().required(),
         BETTER_AUTH_URL: Joi.string().required(),
+        CONTENT_PREVIEW_SECRET: Joi.string().required(),
         SENTRY_DSN: Joi.string().uri().optional(),
         REDIS_URL: Joi.string().required(),
         MAIL_FROM: Joi.string().required(),
